@@ -2,6 +2,8 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from nettoyage import nettoyer
+
 st.set_page_config(page_title="Analyse de données", page_icon="📊", layout="wide")
 
 
@@ -29,6 +31,12 @@ except Exception as e:
     st.error(f"Impossible de lire le fichier : {e}")
     st.stop()
 
+df = nettoyer(df)
+
+if df.empty:
+    st.warning("Aucune ligne après le nettoyage.")
+    st.stop()
+
 # Filtres
 st.sidebar.header("Filtres")
 for col in df.select_dtypes(exclude="number").columns:
@@ -41,13 +49,13 @@ if df.empty:
     st.warning("Aucune ligne ne correspond aux filtres.")
     st.stop()
 
-nums = df.select_dtypes(include="number").columns.tolist()
+nums = df.select_dtypes(include="number").drop(columns="ID", errors="ignore").columns.tolist()
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Lignes", len(df))
 c2.metric("Colonnes", df.shape[1])
 c3.metric("Valeurs manquantes", int(df.isna().sum().sum()))
-c4.metric("Doublons", int(df.duplicated().sum()))
+c4.metric("Doublons", int(df.drop(columns="ID", errors="ignore").duplicated().sum()))
 
 apercu, stats, graphes, correl = st.tabs(
     ["Aperçu", "Statistiques", "Graphiques", "Corrélations"]
@@ -56,9 +64,9 @@ apercu, stats, graphes, correl = st.tabs(
 with apercu:
     st.dataframe(df)
     st.download_button(
-        "Télécharger les données filtrées",
+        "Télécharger les données nettoyées",
         df.to_csv(index=False).encode("utf-8-sig"),
-        "donnees_filtrees.csv",
+        "donnees_nettoyees.csv",
         "text/csv",
     )
 
